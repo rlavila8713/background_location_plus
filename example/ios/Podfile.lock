@@ -1,5 +1,5 @@
 PODS:
-  - background_location_plus (0.0.1):
+  - background_location_plus (0.0.3):
     - Flutter
   - Flutter (1.0.0)
   - integration_test (0.0.1):
@@ -19,7 +19,7 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/integration_test/ios"
 
 SPEC CHECKSUMS:
-  background_location_plus: 574c35408ab3db34135ade15ec2e314dacf98152
+  background_location_plus: f9b607046926b3c10fffd1d2151f91e8532ef0aa
   Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
 

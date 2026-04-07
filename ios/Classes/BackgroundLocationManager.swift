@@ -12,6 +12,8 @@ class BackgroundLocationManager: NSObject, CLLocationManagerDelegate {
     private(set) var isRunning: Bool = false
     var eventSink: FlutterEventSink?
 
+    private var permissionCompletion: ((Bool) -> Void)?
+
     override private init() {
         super.init()
         manager.delegate = self
@@ -20,6 +22,8 @@ class BackgroundLocationManager: NSObject, CLLocationManagerDelegate {
         manager.pausesLocationUpdatesAutomatically = false
         manager.showsBackgroundLocationIndicator = true
     }
+
+    // MARK: - Permissions
 
     func requestPermissions(completion: @escaping (Bool) -> Void) {
         let status: CLAuthorizationStatus
@@ -34,34 +38,42 @@ class BackgroundLocationManager: NSObject, CLLocationManagerDelegate {
             completion(true)
 
         case .authorizedWhenInUse:
-            // Hay que pedir Always
+            permissionCompletion = completion
             manager.requestAlwaysAuthorization()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                let newStatus: CLAuthorizationStatus
-                if #available(iOS 14.0, *) {
-                    newStatus = self.manager.authorizationStatus
-                } else {
-                    newStatus = CLLocationManager.authorizationStatus()
-                }
-                completion(newStatus == .authorizedAlways)
-            }
 
         case .notDetermined:
-            manager.requestAlwaysAuthorization()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                let newStatus: CLAuthorizationStatus
-                if #available(iOS 14.0, *) {
-                    newStatus = self.manager.authorizationStatus
-                } else {
-                    newStatus = CLLocationManager.authorizationStatus()
-                }
-                completion(newStatus == .authorizedAlways)
-            }
+            permissionCompletion = completion
+            manager.requestWhenInUseAuthorization()
 
         default:
             completion(false)
         }
     }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard let completion = permissionCompletion else { return }
+        permissionCompletion = nil
+
+        let status: CLAuthorizationStatus
+        if #available(iOS 14.0, *) {
+            status = manager.authorizationStatus
+        } else {
+            status = CLLocationManager.authorizationStatus()
+        }
+
+        switch status {
+        case .authorizedAlways:
+            completion(true)
+        case .authorizedWhenInUse:
+            completion(true)
+        case .notDetermined:
+            break
+        default:
+            completion(false)
+        }
+    }
+
+    // MARK: - Configuration
 
     func configure(with args: [String: Any]) {
         if let df = args["distanceFilter"] as? Double {
@@ -74,48 +86,43 @@ class BackgroundLocationManager: NSObject, CLLocationManagerDelegate {
 
         if let acc = args["accuracy"] as? String {
             switch acc {
-                case "best": manager.desiredAccuracy = kCLLocationAccuracyBest
-                case "balanced": manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-                case "low": manager.desiredAccuracy = kCLLocationAccuracyKilometer
-                default: break
+            case "best": manager.desiredAccuracy = kCLLocationAccuracyBest
+            case "balanced": manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+            case "low": manager.desiredAccuracy = kCLLocationAccuracyKilometer
+            default: break
             }
         }
     }
 
+    // MARK: - Start / Stop
 
     func start() {
         guard !isRunning else { return }
-
         isRunning = true
+        lastSentTime = 0
         manager.startUpdatingLocation()
-
-        print("📍 BackgroundLocationManager: STARTED")
     }
 
     func stop() {
         guard isRunning else { return }
-
         isRunning = false
         manager.stopUpdatingLocation()
-
-        print("📍 BackgroundLocationManager: STOPPED")
     }
+
+    // MARK: - CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard isRunning else { return }
         guard let loc = locations.last else { return }
 
-        // ---- TIME INTERVAL FILTER ----
         if timeInterval > 0 {
             let now = Date().timeIntervalSince1970
             if lastSentTime > 0 && (now - lastSentTime) < Double(timeInterval) {
-                return   // saltar update si no ha pasado el tiempo
+                return
             }
             lastSentTime = now
         }
 
-
-        // ---- BUILD LOCATION PAYLOAD ----
         let data: [String: Any] = [
             "latitude": loc.coordinate.latitude,
             "longitude": loc.coordinate.longitude,
@@ -128,6 +135,10 @@ class BackgroundLocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        print("❌ Location error: \(error.localizedDescription)")
+        eventSink?(FlutterError(
+            code: "LOCATION_ERROR",
+            message: error.localizedDescription,
+            details: nil
+        ))
     }
 }

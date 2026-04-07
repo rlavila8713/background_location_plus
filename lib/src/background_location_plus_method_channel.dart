@@ -1,6 +1,5 @@
 part of '../background_location_plus.dart';
 
-/// An implementation of [BackgroundLocationPlusPlatform] that uses method channels.
 class MethodChannelBackgroundLocationPlus {
   static const MethodChannel _method = MethodChannel(
     'background_location_plus/methods',
@@ -10,24 +9,36 @@ class MethodChannelBackgroundLocationPlus {
   );
 
   StreamController<Map<String, dynamic>>? _locController;
+  StreamSubscription<dynamic>? _eventSubscription;
+  bool _initialized = false;
 
   Future<void> configure({
     double? distanceFilter,
     int? timeInterval,
-    String? accuracy, // "best", "balanced", "low"
+    String? accuracy,
+    String? notificationTitle,
+    String? notificationText,
+    String? notificationIconName,
   }) async {
     await _method.invokeMethod("configure", {
-      "distanceFilter": distanceFilter,
-      "timeInterval": timeInterval,
-      "accuracy": accuracy,
+      if (distanceFilter != null) "distanceFilter": distanceFilter,
+      if (timeInterval != null) "timeInterval": timeInterval,
+      if (accuracy != null) "accuracy": accuracy,
+      if (notificationTitle != null) "notificationTitle": notificationTitle,
+      if (notificationText != null) "notificationText": notificationText,
+      if (notificationIconName != null)
+        "notificationIconName": notificationIconName,
     });
   }
 
   Future<void> initialize(Map<String, dynamic> config) async {
+    if (_initialized) return;
+    _initialized = true;
+
     await _method.invokeMethod('initialize', config);
-    // setup event stream
+
     _locController ??= StreamController<Map<String, dynamic>>.broadcast();
-    _event.receiveBroadcastStream().listen(
+    _eventSubscription = _event.receiveBroadcastStream().listen(
       (dynamic event) {
         if (event is Map) {
           _locController?.add(Map<String, dynamic>.from(event));
@@ -66,5 +77,13 @@ class MethodChannelBackgroundLocationPlus {
 
   Future<void> openAppSettings() async {
     await _method.invokeMethod('openAppSettings');
+  }
+
+  Future<void> dispose() async {
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+    await _locController?.close();
+    _locController = null;
+    _initialized = false;
   }
 }
