@@ -1,3 +1,20 @@
+## 0.0.4
+
+* **New**: Swift Package Manager support on iOS. CocoaPods keeps working: the
+  podspec and `Package.swift` point at the same sources, so existing projects
+  need no changes. This matters because CocoaPods trunk becomes read-only on
+  December 2, 2026, and Flutter builds fail once a project enables SwiftPM and
+  a plugin has no `Package.swift`.
+* **Changed**: iOS sources moved from `ios/Classes` to
+  `ios/background_location_plus/Sources/background_location_plus`, which is the
+  layout SwiftPM requires. No source code changed.
+* **Fix**: Removed the `package` attribute from the Android manifest. Android
+  Gradle Plugin 8 deprecated it in favour of the `namespace` the build file
+  already declares, and having both is what triggers the warning on every
+  build.
+* **Improved**: Static analysis is clean again (unused imports in the tests, and
+  angle brackets in a doc comment that read as HTML).
+
 ## 0.0.3
 
 * **Breaking**: Removed `plugin_platform_interface` dependency (unused).
