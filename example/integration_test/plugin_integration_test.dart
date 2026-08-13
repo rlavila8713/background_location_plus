@@ -12,7 +12,7 @@ import 'package:background_location_plus/background_location_plus.dart';
 ///   flutter test integration_test/plugin_integration_test.dart
 ///
 /// For full location tests grant permissions beforehand:
-///   Android: adb shell pm grant <pkg> android.permission.ACCESS_FINE_LOCATION
+///   Android: `adb shell pm grant <pkg> android.permission.ACCESS_FINE_LOCATION`
 ///   iOS:    Set location simulation in the scheme or approve the dialog manually.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'background_location_plus'
-  s.version          = '0.0.3'
+  s.version          = '0.0.4'
   s.summary          = 'Reliable foreground and background location tracking for Flutter.'
   s.description      = <<-DESC
 A Flutter plugin for reliable foreground and background location tracking on iOS and Android.
@@ -10,7 +10,7 @@ Uses CoreLocation on iOS and a Foreground Service with Fused Location on Android
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'rlavila8713' => 'rlavila8713@github.com' }
   s.source           = { :path => '.' }
-  s.source_files     = 'Classes/**/*'
+  s.source_files     = 'background_location_plus/Sources/background_location_plus/**/*.swift'
   s.dependency 'Flutter'
   s.platform         = :ios, '12.0'
 
@@ -21,6 +21,6 @@ Uses CoreLocation on iOS and a Foreground Service with Fused Location on Android
   s.swift_version = '5.0'
 
   s.resource_bundles = {
-    'background_location_plus_privacy' => ['Resources/PrivacyInfo.xcprivacy']
+    'background_location_plus_privacy' => ['background_location_plus/Sources/background_location_plus/PrivacyInfo.xcprivacy']
   }
 end
